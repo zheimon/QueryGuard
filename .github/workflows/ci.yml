@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Seed synthetic database
+        run: python data/seed_db.py
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Eval gate (blocks merge if quality regresses)
+        env:
+          EVAL_MIN_PASS: "0.9"   # overall pass rate must stay >= 90%
+          LLM_PROVIDER: "mock"   # deterministic gate on governance + pipeline
+        run: python eval/run_eval.py
+
+  deploy:
+    needs: test-and-eval          # deploy only if tests + eval gate pass
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Render deploy
+        # set RENDER_DEPLOY_HOOK in repo secrets; no-op if unset
+        run: |
+          if [ -n "${{ secrets.RENDER_DEPLOY_HOOK }}" ]; then
+            curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+            echo "deploy triggered"
+          else
+            echo "RENDER_DEPLOY_HOOK not set — skipping deploy"
+          fi

@@ -1,0 +1,27 @@
+# --- core pipeline ---
+langgraph            # agent state machine + self-repair loop
+sqlglot              # SQL parse / validate / governance guard / RLS rewrite
+rank-bm25            # sparse schema retrieval (offline)
+sqlalchemy           # engine-agnostic DB adapter
+pydantic
+pydantic-settings
+python-dotenv
+
+# --- database drivers ---
+psycopg2-binary      # Postgres
+
+# --- API + frontend serving ---
+fastapi
+uvicorn[standard]
+httpx                # OpenAI-compatible LLM client + tests
+
+# --- MCP server ---
+mcp
+
+# --- tests ---
+pytest
+duckdb               # 2nd engine used to authenticate agnosticism
+duckdb-engine
+
+# --- optional at deploy (blocked in CI sandbox; enable where egress allows) ---
+# fastembed          # neural embeddings (semantic dense retrieval)

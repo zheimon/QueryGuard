@@ -1,0 +1,41 @@
+# Render blueprint — deploy with one click after connecting the repo.
+# https://render.com/docs/blueprint-spec
+
+# Managed Postgres for the user store, so registered accounts PERSIST across
+# restarts and redeploys (the free web service has an ephemeral local disk that
+# is wiped on every deploy — a database is what makes logins durable).
+databases:
+  - name: queryguard-db
+    plan: free
+    databaseName: queryguard
+    user: queryguard
+
+services:
+  - type: web
+    name: queryguard
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # User store: accounts + hashed passwords live here (NOT on local disk).
+      - key: AUTH_DATABASE_URL
+        fromDatabase:
+          name: queryguard-db
+          property: connectionString
+      # LLM: keep "mock" for a zero-cost live demo, or switch to a real model.
+      - key: LLM_PROVIDER
+        value: mock                    # -> openai_compat to use a real model
+      - key: LLM_BASE_URL
+        sync: false                    # e.g. https://api.groq.com/openai/v1
+      - key: LLM_API_KEY
+        sync: false                    # set in Render dashboard (secret)
+      - key: LLM_MODEL
+        value: llama-3.3-70b-versatile
+      - key: EMBEDDER
+        value: auto                    # neural (fastembed) when reachable, else hashing
+      - key: AUTH_SECRET
+        generateValue: true            # Render generates & persists a strong token-signing secret
+      - key: ADMIN_EMAILS
+        sync: false                    # optional: emails granted admin on sign-up
+      - key: ALLOW_REGISTRATION
+        value: "true"                  # set "false" to lock sign-ups after your accounts exist

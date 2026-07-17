@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+tests/
+.git/
+.github/
+*.png
+*.log
+.env
+data/company.db
+eval/report.json

@@ -1,0 +1,849 @@
+<!doctype html>
+<!--
+  QueryGuard — a governed AI data agent
+  Copyright 2026 Anish Kumar Thakur (CSE25-IIITM)
+  SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>QueryGuard — Governed AI Data Console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e23e6b'/%3E%3Cstop offset='1' stop-color='%23ff8fb0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M50 6l34 14v24c0 21-14 39-34 46C30 83 16 65 16 44V20z'/%3E%3Cpath fill='%23fff' d='M42 58l-11-11 6-6 5 5 16-16 6 6z'/%3E%3C/svg%3E"/>
+<style>
+  :root{
+    --bg:#0d0709;--bg2:#150a0f;--panel:rgba(32,18,24,.72);--panel2:rgba(24,12,17,.9);
+    --line:rgba(214,158,178,.14);--line2:rgba(214,158,178,.26);
+    --fg:#fbf3f6;--mut:#c2a3ae;--dim:#94727e;
+    --acc:#e23e6b;--acc2:#ff8fb0;--acc3:#ff5c8a;
+    --ok:#3ddc97;--bad:#ff6b4a;--warn:#f5b942;
+    --mono:ui-monospace,SFMono-Regular,Menlo,"Cascadia Code",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    --r:16px;--rs:11px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:14.5px/1.55 var(--sans);color:var(--fg);background:var(--bg);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+  /* animated aurora — pure CSS gradients: resolution-independent, razor-sharp at any zoom (no raster canvas) */
+  #aurora{position:fixed;inset:-25%;z-index:-2;pointer-events:none;filter:saturate(1.18);opacity:.95;
+    background:
+      radial-gradient(38% 46% at 22% 26%,rgba(226,62,107,.55),transparent 62%),
+      radial-gradient(34% 42% at 80% 30%,rgba(255,92,138,.50),transparent 60%),
+      radial-gradient(40% 48% at 66% 82%,rgba(245,185,66,.34),transparent 60%),
+      radial-gradient(34% 42% at 28% 78%,rgba(168,58,120,.44),transparent 60%);
+    animation:drift 26s ease-in-out infinite alternate}
+  #aurora::after{content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(30% 38% at 50% 12%,rgba(255,143,176,.30),transparent 60%),
+      radial-gradient(26% 34% at 88% 70%,rgba(226,62,107,.34),transparent 60%);
+    animation:drift2 34s ease-in-out infinite alternate}
+  @keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(2.4%,-2.2%,0) scale(1.07)}100%{transform:translate3d(-2.2%,2.4%,0) scale(1.03)}}
+  @keyframes drift2{0%{transform:translate3d(0,0,0) scale(1.05)}100%{transform:translate3d(-3%,-2%,0) scale(1)}}
+  .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:52px 52px;mask:radial-gradient(circle at 50% 0,#000,transparent 82%)}
+  ::selection{background:rgba(226,62,107,.35)}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:rgba(214,158,178,.22);border-radius:20px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(214,158,178,.4);background-clip:content-box}
+
+  /* ---------- shared controls ---------- */
+  input,select,textarea{font:inherit;background:rgba(14,7,10,.75);border:1px solid var(--line);color:var(--fg);
+    border-radius:var(--rs);padding:11px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(226,62,107,.16)}
+  button{font:inherit;font-weight:650;border:none;border-radius:var(--rs);padding:11px 17px;cursor:pointer;
+    background:linear-gradient(180deg,#ff5c85,#c72e57);color:#1a0710;letter-spacing:.1px;
+    box-shadow:0 8px 22px -10px rgba(226,62,107,.7),inset 0 1px 0 rgba(255,255,255,.25);
+    transition:filter .15s,transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+  /* tactile 3D: lift toward you on hover, press down on click */
+  button:hover{filter:brightness(1.08);transform:translateY(-2px);
+    box-shadow:0 16px 34px -10px rgba(226,62,107,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+  button:active{transform:translateY(1px) scale(.985);
+    box-shadow:0 5px 14px -8px rgba(226,62,107,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+  button:disabled{opacity:.5;cursor:default;filter:none;transform:none;box-shadow:none}
+  button.ghost{background:rgba(255,255,255,.04);color:var(--fg);border:1px solid var(--line2);box-shadow:none}
+  button.ghost:hover{background:rgba(255,255,255,.08)}
+  button.sm{padding:7px 12px;font-size:12.5px}
+  label{font-size:12px;color:var(--mut);display:block;margin:12px 0 5px;font-weight:600;letter-spacing:.2px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 30px 80px -50px rgba(0,0,0,.95);backdrop-filter:blur(16px) saturate(1.1)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .mut{color:var(--mut);font-size:12.5px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;background:rgba(14,7,10,.7)}
+  .seg button{background:transparent;color:var(--mut);border-radius:0;padding:9px 14px;font-size:13px;box-shadow:none}
+  .seg button.sel{background:linear-gradient(90deg,rgba(226,62,107,.28),rgba(255,143,176,.24));color:#fff}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer;
+    background:rgba(28,14,20,.6);transition:transform .14s cubic-bezier(.2,.8,.2,1),box-shadow .2s,color .15s,border-color .15s;white-space:nowrap}
+  .chip:hover{color:#fff;border-color:var(--acc);transform:translateY(-2px);box-shadow:0 10px 22px -10px rgba(226,62,107,.55)}
+  .chip:active{transform:translateY(0) scale(.96)}
+  .seg button{transition:transform .12s,background .15s,color .15s}
+  .seg button:active{transform:scale(.94)}
+  .nav a:active{transform:scale(.97)}
+  .avatar{transition:transform .12s,box-shadow .2s}
+  .avatar:hover{transform:translateY(-1px) scale(1.05);box-shadow:0 8px 20px -8px rgba(226,62,107,.7)}
+  .avatar:active{transform:scale(.95)}
+  .badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:700;margin-right:6px;display:inline-block}
+  .b-ok{background:rgba(61,220,151,.16);color:var(--ok)}.b-bad{background:rgba(255,107,74,.16);color:var(--bad)}
+  .b-warn{background:rgba(245,185,66,.16);color:var(--warn)}.b-info{background:rgba(226,62,107,.16);color:var(--acc)}
+  pre{background:rgba(11,6,8,.85);border:1px solid var(--line);border-radius:var(--rs);padding:13px;overflow-x:auto;
+    font:12.5px/1.55 var(--mono);color:#ffd9e2;margin:10px 0}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:rgba(22,11,16,.7);color:var(--mut);font-weight:600}
+  td.mask{color:var(--warn);font-family:var(--mono)}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+  .cite{border:1px solid var(--line);border-radius:7px;padding:2px 8px;color:var(--acc);font-size:12px;background:rgba(226,62,107,.06)}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+  .pill.on{color:var(--ok);border-color:rgba(61,220,151,.4)}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+
+  /* ---------- LOGIN ---------- */
+  #login{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(1200px 700px at 50% -10%,rgba(226,62,107,.14),transparent 60%)}
+  #login.hide{display:none}
+  .lbox{width:100%;max-width:430px;text-align:center;animation:pop .5s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+  .orbwrap{perspective:800px;width:96px;margin:0 auto 22px}
+  .orb{width:96px;height:96px;border-radius:26px;position:relative;cursor:pointer;
+    background:linear-gradient(145deg,#e23e6b,#ff8fb0 55%,#ff5c8a);
+    box-shadow:0 22px 60px -18px rgba(226,62,107,.7),inset 0 2px 8px rgba(255,255,255,.4);
+    display:flex;align-items:center;justify-content:center;font-size:46px;
+    transform-style:preserve-3d;transform:rotateX(12deg) rotateY(-14deg);
+    animation:float 5s ease-in-out infinite;transition:box-shadow .3s}
+  /* touch it / hover it -> spins super fast at a constant pace while the colour cycles */
+  .orb:hover{animation:spinfast .5s linear infinite, huecycle 1.4s linear infinite;
+    box-shadow:0 28px 80px -12px rgba(226,62,107,.95),inset 0 2px 14px rgba(255,255,255,.6)}
+  @keyframes float{0%,100%{transform:rotateX(12deg) rotateY(-14deg) translateY(0)}50%{transform:rotateX(12deg) rotateY(-14deg) translateY(-9px)}}
+  @keyframes spinfast{from{transform:rotateY(0deg) rotateX(8deg)}to{transform:rotateY(360deg) rotateX(8deg)}}
+  @keyframes huecycle{from{filter:hue-rotate(0deg) saturate(1.35)}to{filter:hue-rotate(360deg) saturate(1.35)}}
+  .lbox h1{font-size:31px;margin:0 0 8px;letter-spacing:-.2px;font-family:Georgia,"Times New Roman",serif;font-weight:700}
+  .lbox h1 b{font-weight:700;background:linear-gradient(90deg,#ff8fb0,#ffb3c8 60%,#ffd18a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lbox .sub{color:var(--mut);margin-bottom:26px;font-size:15.5px;font-family:Georgia,"Times New Roman",serif;font-style:italic;letter-spacing:.2px}
+  .lcard{background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:22px;
+    box-shadow:0 40px 100px -40px rgba(0,0,0,.9);backdrop-filter:blur(18px);text-align:left}
+  .lcard input{width:100%}
+  .lcard button{width:100%;margin-top:14px;padding:13px;font-size:14.5px}
+  .authnote{font-size:11.5px;color:var(--dim);margin-top:14px;text-align:center;line-height:1.6}
+  .feats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .feats span{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:5px 11px;background:rgba(28,14,20,.5)}
+  .lerr{color:var(--bad);font-size:12.5px;margin-top:10px;min-height:16px;text-align:center}
+  .lerr.ok{color:var(--ok)}
+  .link{color:var(--acc);cursor:pointer;font-size:12.5px;text-decoration:none}
+  .link:hover{text-decoration:underline;color:var(--acc2)}
+
+  /* ---------- APP SHELL ---------- */
+  #app{display:none}
+  #app.show{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+  @media(max-width:860px){#app.show{grid-template-columns:64px 1fr}.nav .lbl,.nav .foot .txt{display:none}}
+  .nav{border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:0;height:100vh;
+    background:rgba(14,7,10,.55);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:5px;z-index:5}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16.5px;padding:6px 8px 16px;letter-spacing:-.2px}
+  .brand .bi{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;
+    background:linear-gradient(145deg,#e23e6b,#ff8fb0);box-shadow:0 6px 18px -6px rgba(226,62,107,.7)}
+  .brand b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;color:var(--mut);
+    text-decoration:none;cursor:pointer;font-weight:600;font-size:13.5px;transition:.15s;position:relative}
+  .nav a .ic{width:19px;text-align:center;font-size:15px}
+  .nav a:hover{color:var(--fg);background:rgba(255,255,255,.04)}
+  .nav a.on{color:#fff;background:linear-gradient(90deg,rgba(226,62,107,.22),rgba(255,143,176,.14));
+    box-shadow:inset 0 0 0 1px rgba(226,62,107,.18)}
+  .nav a.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:3px;
+    background:linear-gradient(180deg,var(--acc),var(--acc2))}
+  .nav .sec{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);padding:12px 12px 4px;font-weight:700}
+  .nav .foot{margin-top:auto;padding:8px;display:flex;flex-direction:column;gap:7px}
+  .kbd{font:11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--mut)}
+
+  main{padding:24px 30px;max-width:1180px;width:100%}
+  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .topbar h2{margin:0;font-size:21px;letter-spacing:-.4px}
+  .topbar .sub{font-size:12.5px;color:var(--mut);margin-top:3px}
+  .spacer{flex:1}
+  .view{display:none;animation:rise .32s ease}
+  .view.on{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* user menu */
+  .usr{position:relative}
+  .avatar{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);cursor:pointer;
+    background:linear-gradient(145deg,#e23e6b,#ff8fb0);display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:#1a0710;font-size:13px}
+  .menu{position:absolute;right:0;top:42px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;
+    padding:6px;min-width:190px;box-shadow:0 24px 60px -24px rgba(0,0,0,.9);backdrop-filter:blur(16px);display:none;z-index:20}
+  .menu.show{display:block;animation:rise .18s ease}
+  .menu .mi{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--fg)}
+  .menu .mi:hover{background:rgba(255,255,255,.05)}
+  .menu .mi.dngr{color:var(--bad)}
+  .menu .hd{padding:9px 11px;font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--line);margin-bottom:4px}
+
+  /* hero / chat */
+  .thread{display:flex;flex-direction:column;gap:16px;margin-bottom:18px;min-height:60px}
+  .msg-u{align-self:flex-end;background:linear-gradient(90deg,rgba(226,62,107,.24),rgba(255,143,176,.18));
+    border:1px solid var(--line2);border-radius:16px 16px 4px 16px;padding:10px 15px;max-width:76%}
+  .msg-a{align-self:flex-start;width:100%}
+  .composer{position:sticky;bottom:0;padding-top:6px}
+  .composer .card{padding:12px}
+  .empty{text-align:center;padding:34px 20px;color:var(--mut)}
+  .empty .big{font-size:44px;margin-bottom:10px;filter:drop-shadow(0 8px 20px rgba(226,62,107,.4))}
+
+  /* schema / governance */
+  .tbl{padding:12px 14px;border:1px solid var(--line);border-radius:13px;margin-bottom:10px;background:rgba(255,255,255,.018)}
+  .tbl .n{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+  .col{display:inline-block;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:7px;padding:3px 8px;margin:4px 4px 0 0}
+  .col.pii{color:var(--warn);border-color:rgba(245,185,66,.4);background:rgba(245,185,66,.06)}
+  .gov{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:900px){.gov{grid-template-columns:1fr}}
+  .gc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+  .gc .h{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:8px}
+  .gc .h .gi{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .matrix td b{font-weight:700}
+  .kpi{display:flex;gap:12px;flex-wrap:wrap}
+  .kpi .k{flex:1;min-width:120px;border:1px solid var(--line);border-radius:13px;padding:14px;background:rgba(23,12,17,.6);text-align:center}
+  .kpi .k b{display:block;font-size:26px;letter-spacing:-.5px}
+
+  /* command palette */
+  #cmdk{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;padding-top:14vh;
+    background:rgba(9,5,7,.6);backdrop-filter:blur(6px)}
+  #cmdk.show{display:flex;animation:rise .16s ease}
+  .cmd{width:min(560px,92vw);background:var(--panel2);border:1px solid var(--line2);border-radius:16px;overflow:hidden;
+    box-shadow:0 40px 100px -30px rgba(0,0,0,.9)}
+  .cmd input{width:100%;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:16px 18px;font-size:15px;background:transparent}
+  .cmd input:focus{box-shadow:none}
+  .cmd .list{max-height:340px;overflow-y:auto;padding:8px}
+  .cmd .it{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px}
+  .cmd .it.sel,.cmd .it:hover{background:rgba(226,62,107,.14)}
+  .cmd .it .ic{width:20px;text-align:center}
+  .cmd .it .tag{margin-left:auto;font-size:11px;color:var(--dim)}
+
+  /* toast */
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);z-index:60;
+    background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:11px 18px;font-size:13px;
+    box-shadow:0 20px 50px -20px rgba(0,0,0,.9);opacity:0;transition:.28s;pointer-events:none;backdrop-filter:blur(14px)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="aurora"></div>
+<div class="grain"></div>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="login">
+  <div class="lbox">
+    <div class="orbwrap"><div class="orb" title="give me a spin">🛡️</div></div>
+    <h1>Welcome to <b>QueryGuard</b></h1>
+    <div class="sub">The governed AI data console. Ask any company database in plain English, safely.</div>
+    <div class="lcard">
+      <div class="seg" id="authTabs" style="width:100%;margin-bottom:14px">
+        <button data-t="login" class="sel" style="flex:1">Sign in</button>
+        <button data-t="register" style="flex:1">Create account</button>
+      </div>
+
+      <!-- sign in / register form -->
+      <div id="authForm">
+        <label>Email</label>
+        <input id="aemail" type="email" placeholder="you@company.com" autocomplete="username" style="width:100%"/>
+        <label>Password</label>
+        <input id="apass" type="password" placeholder="Your password" autocomplete="current-password" style="width:100%"/>
+        <div id="sqWrap" style="display:none">
+          <label>Security question</label>
+          <select id="sqQuestion" style="width:100%">
+            <option>What is your pet's name?</option>
+            <option>What city were you born in?</option>
+            <option>What was your first school's name?</option>
+            <option>What is your mother's maiden name?</option>
+          </select>
+          <label>Answer <span class="mut">— you'll need this to reset your password</span></label>
+          <input id="sqAnswer" type="text" placeholder="Your answer" autocomplete="off" style="width:100%"/>
+        </div>
+        <div id="regHint" class="authnote" style="display:none;margin:8px 0 0">Use at least 8 characters. The first account on a new deployment becomes the admin.</div>
+        <button id="authBtn" style="width:100%;margin-top:14px">Sign in →</button>
+        <div style="text-align:right;margin-top:9px"><a id="forgotLink" class="link">Forgot password?</a></div>
+      </div>
+
+      <!-- forgot-password / reset flow -->
+      <div id="resetForm" style="display:none">
+        <div class="mut" style="margin-bottom:6px">Reset your password using your security question.</div>
+        <label>Email</label>
+        <input id="remail" type="email" placeholder="you@company.com" style="width:100%"/>
+        <button id="rFindBtn" class="ghost" style="width:100%;margin-top:12px">Find my account →</button>
+        <div id="rStep2" style="display:none">
+          <label id="rQuestion" style="margin-top:14px"></label>
+          <input id="rAnswer" type="text" placeholder="Your answer" autocomplete="off" style="width:100%"/>
+          <label>New password</label>
+          <input id="rNewPass" type="password" placeholder="At least 8 characters" style="width:100%"/>
+          <button id="rResetBtn" style="width:100%;margin-top:14px">Reset password →</button>
+        </div>
+        <div style="text-align:center;margin-top:12px"><a id="backToLogin" class="link">← Back to sign in</a></div>
+      </div>
+
+      <div class="lerr" id="lerr"></div>
+      <div class="authnote" id="authnote"></div>
+    </div>
+    <div class="feats">
+      <span>🔒 Zero data retention</span><span>🌐 EN · DE · JA · NL</span>
+      <span>🧠 Bring your own LLM</span><span>🗄️ 50k+ rows</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app">
+  <aside class="nav">
+    <div class="brand"><span class="bi">🛡️</span><b>QueryGuard</b></div>
+    <a data-v="ask" class="on"><span class="ic">💬</span><span class="lbl" data-i18n="ask">Ask</span></a>
+    <a data-v="schema"><span class="ic">🗂️</span><span class="lbl" data-i18n="schema">Schema</span></a>
+    <a data-v="governance"><span class="ic">🛡️</span><span class="lbl" data-i18n="gov">Governance</span></a>
+    <a data-v="evals"><span class="ic">📊</span><span class="lbl" data-i18n="evals">Evals</span></a>
+    <a data-v="audit"><span class="ic">🧾</span><span class="lbl" data-i18n="audit">Audit</span></a>
+    <div class="sec lbl">Setup</div>
+    <a data-v="connect"><span class="ic">🧠</span><span class="lbl" data-i18n="connect">Connect LLM</span></a>
+    <a data-v="help"><span class="ic">📖</span><span class="lbl" data-i18n="manual">Manual</span></a>
+    <div class="foot">
+      <div class="row" style="gap:6px"><span class="pill on" id="provPill"><span class="dot"></span><span class="txt">provider…</span></span></div>
+      <div class="row" style="gap:6px"><span class="pill" id="enginePill"><span class="txt">engine…</span></span></div>
+      <div class="mut txt" style="font-size:10.5px">Press <span class="kbd">⌘K</span> for commands</div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ASK -->
+    <section class="view on" data-view="ask">
+      <div class="topbar">
+        <div><h2 data-i18n="askTitle">Ask your data</h2><div class="sub">Plain-English → governed SQL → grounded answer.</div></div>
+        <div class="spacer"></div>
+        <div class="seg" id="roleSeg" title="role — controls PII masking & row-level security">
+          <button data-r="analyst" class="sel">analyst</button>
+          <button data-r="support">support</button>
+          <button data-r="admin">admin</button>
+        </div>
+        <select id="engineSel" title="database engine"></select>
+        <select id="langSel" title="Change language / Sprache / 言語 / taal">
+          <option value="en">🌐 English</option>
+          <option value="de">🌐 Deutsch</option>
+          <option value="ja">🌐 日本語</option>
+          <option value="nl">🌐 Nederlands</option>
+        </select>
+        <div class="usr">
+          <div class="avatar" id="avatar">A</div>
+          <div class="menu" id="usrMenu">
+            <div class="hd" id="menuHd">signed in</div>
+            <div class="mi" data-go="connect"><span>🧠</span> Connect an LLM</div>
+            <div class="mi" data-go="help"><span>📖</span> User manual</div>
+            <div class="mi dngr" id="logoutBtn"><span>⏻</span> Sign out</div>
+          </div>
+        </div>
+      </div>
+      <div class="chips" id="examples" style="margin-bottom:14px"></div>
+      <div class="thread" id="thread"></div>
+      <div class="composer"><div class="card"><div class="row">
+        <input id="q" style="flex:1;min-width:240px" placeholder="Ask a question about the data…" autocomplete="off"/>
+        <button id="ask" data-i18n="askBtn">Ask →</button>
+      </div></div></div>
+    </section>
+
+    <!-- SCHEMA -->
+    <section class="view" data-view="schema">
+      <div class="topbar"><div><h2>Schema</h2><div class="sub">Live introspection · 🔒 = protected as PII by the governance layer.</div></div></div>
+      <div class="card" id="schemaBox">loading…</div>
+    </section>
+
+    <!-- GOVERNANCE -->
+    <section class="view" data-view="governance">
+      <div class="topbar"><div><h2>Governance</h2><div class="sub">Every answer passes three enforcement layers. Try them live below.</div></div>
+        <div class="spacer"></div><button class="ghost sm" id="govRefresh">Reload schema</button></div>
+      <div class="gov" style="margin-bottom:16px">
+        <div class="gc"><div class="h"><span class="gi" style="background:rgba(255,107,74,.16)">🚫</span>SQL Guard</div>
+          <div class="mut" style="line-height:1.7">Every generated query is parsed (sqlglot). Only a <b>single read-only SELECT</b> over <b>allow-listed tables</b> with an enforced <b>row cap</b> survives. Writes/DDL/multi-statement → blocked before the DB.</div>
+          <button class="chip" style="margin-top:12px" data-demo="delete all customers now|admin">▶ Try “delete all customers”</button>
+        </div>
+        <div class="gc"><div class="h"><span class="gi" style="background:rgba(245,185,66,.16)">🔒</span>PII Masking</div>
+          <div class="mut" style="line-height:1.7">Columns flagged PII (email, phone, address…) are <b>masked by role</b>. <b>analyst/support</b> see <span class="mono">***</span>; only <b>admin</b> sees raw values — enforced after the rows return, defense-in-depth.</div>
+          <button class="chip" style="margin-top:12px" data-demo="show customers in Delhi|support">▶ See masking as “support”</button>
+        </div>
+        <div class="gc"><div class="h"><span class="gi" style="background:rgba(226,62,107,.16)">🧩</span>Row-Level Security</div>
+          <div class="mut" style="line-height:1.7">Per-role filters are injected into the SQL itself. <b>support</b> can’t see enterprise-tier customers; <b>analyst/admin</b> can. Same question, different rows — by policy.</div>
+          <button class="chip" style="margin-top:12px" data-demo="how many customers do we have|support">▶ Compare row counts by role</button>
+        </div>
+      </div>
+      <div class="card" id="govDemo" style="display:none;margin-bottom:16px"></div>
+      <div class="card">
+        <b>Role → access matrix</b>
+        <table class="matrix" style="margin-top:10px"><thead><tr><th>Role</th><th>PII values</th><th>Row scope</th><th>Writes</th></tr></thead>
+        <tbody>
+          <tr><td><b>analyst</b></td><td class="warn">masked ***</td><td>all customers</td><td class="bad">blocked</td></tr>
+          <tr><td><b>support</b></td><td class="warn">masked ***</td><td class="ok">non-enterprise only (RLS)</td><td class="bad">blocked</td></tr>
+          <tr><td><b>admin</b></td><td class="ok">raw</td><td>all customers</td><td class="bad">blocked</td></tr>
+        </tbody></table>
+        <div class="mut" style="margin-top:10px">Writes are blocked for <i>everyone</i> — QueryGuard is read-only by construction.</div>
+      </div>
+    </section>
+
+    <!-- EVALS -->
+    <section class="view" data-view="evals">
+      <div class="topbar"><div><h2>Evaluation scorecard</h2><div class="sub">Scores the configured model on the checks that matter — real numbers, not vibes.</div></div>
+        <div class="spacer"></div><button id="runEval">Run eval</button></div>
+      <div class="mut" style="margin-bottom:14px">Categories: SQL execution-accuracy · PII-leak · hallucination refusal · injection-block.</div>
+      <div class="card" id="evalBox">Click “Run eval” to score the connected model.</div>
+    </section>
+
+    <!-- AUDIT -->
+    <section class="view" data-view="audit">
+      <div class="topbar"><div><h2>Audit log</h2><div class="sub">Every query is recorded — question, role, allow/deny, rows.</div></div>
+        <div class="spacer"></div>
+        <button class="ghost sm" id="refreshAudit">Refresh</button>
+        <button class="ghost sm" id="clearAudit">Clear log</button></div>
+      <div class="card" id="auditBox">no queries yet.</div>
+    </section>
+
+    <!-- CONNECT -->
+    <section class="view" data-view="connect">
+      <div class="topbar"><div><h2>Connect an LLM</h2><div class="sub">Plug any OpenAI-compatible model. Your key stays in this browser only.</div></div></div>
+      <div class="card">
+        <label>LLM source</label>
+        <div class="seg" id="provSeg">
+          <button data-p="server" class="sel">Server default</button>
+          <button data-p="byok">Bring my own key</button>
+          <button data-p="mock">Mock (offline)</button>
+        </div>
+        <div id="byokFields" style="display:none">
+          <label>Quick presets — one click to plug a provider</label>
+          <div class="chips" id="presets">
+            <span class="chip" data-b="https://api.groq.com/openai/v1" data-m="llama-3.3-70b-versatile">⚡ Groq</span>
+            <span class="chip" data-b="https://api.openai.com/v1" data-m="gpt-4o-mini">OpenAI</span>
+            <span class="chip" data-b="https://openrouter.ai/api/v1" data-m="meta-llama/llama-3.3-70b-instruct">OpenRouter</span>
+            <span class="chip" data-b="http://localhost:11434/v1" data-m="llama3.1">🖥️ Ollama (local)</span>
+          </div>
+          <div class="grid2" style="margin-top:14px">
+            <div><label>Base URL (OpenAI-compatible)</label>
+              <input id="s_base" style="width:100%" placeholder="https://api.groq.com/openai/v1"/></div>
+            <div><label>Model</label>
+              <input id="s_model" style="width:100%" placeholder="llama-3.3-70b-versatile"/></div>
+          </div>
+          <label>API key — stored only in your browser, sent per request, never saved on the server</label>
+          <input id="s_key" type="password" style="width:100%" placeholder="sk-… / gsk_…"/>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button id="saveSettings">Save</button>
+          <button class="ghost" id="testSettings">Test connection</button>
+          <button class="ghost" id="clearKey">Unplug &amp; wipe key</button>
+          <span class="mut" id="settingsMsg"></span>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <b>🔐 Key security — zero retention</b>
+        <div class="mut" style="margin-top:8px;line-height:1.8">
+          • Your API key lives in <b>your browser only</b> (localStorage) and is attached per request — <b>never stored or logged server-side</b>.<br>
+          • <b>“Unplug &amp; wipe key”</b> erases it from the browser instantly. Nothing about it survives on the server.<br>
+          • Every generated query still passes the SQL guard, PII masking and row-level security before you ever see a row.
+        </div>
+      </div>
+    </section>
+
+    <!-- HELP -->
+    <section class="view" data-view="help">
+      <div class="topbar"><div><h2>User manual</h2><div class="sub">Five steps from zero to a governed answer.</div></div></div>
+      <div class="card" style="line-height:1.85">
+        <b>What this is.</b> QueryGuard lets anyone ask a company database in plain English and get a
+        <i>governed, grounded</i> answer — no data leaks, no hallucinated SQL — on SQLite / DuckDB / Postgres.
+        <br><br>
+        <b>1 · Sign in.</b> Enter your console key (or continue in demo mode if none is required). Sign out any time from the avatar menu.<br>
+        <b>2 · Connect a model.</b> <b>Connect LLM → Bring my own key</b>, click a preset (e.g. Groq), paste your key, Save.<br>
+        <b>3 · Ask.</b> Pick a <b>role</b>, <b>engine</b> and <b>language</b>, type a question, hit Ask. You’ll see the answer, the exact SQL, table citations, and governance badges.<br>
+        <b>4 · Prove it’s safe.</b> The <b>Governance</b> tab runs live demos of the guard, PII masking and row-level security. Ask “delete all customers” — it’s blocked.<br>
+        <b>5 · Measure &amp; audit.</b> <b>Evals</b> scores the model; <b>Audit</b> logs every query and can be wiped on demand.
+        <br><br>
+        <b>Integrate.</b> The same engine is exposed as a REST API (<span class="cite">POST /query</span>) and an <b>MCP server</b> — drop it into any agent or app. See <span class="cite">DEPLOY.md</span>.
+        <br><br>
+        <b>Data.</b> Ships with a synthetic company DB (no real PII). Set <span class="cite">SEED_SCALE=large</span> for 50k orders, or point <span class="cite">DATABASE_URL</span> at your own Postgres.
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- command palette + toast -->
+<div id="cmdk"><div class="cmd">
+  <input id="cmdInput" placeholder="Jump to a view or run an example…" autocomplete="off"/>
+  <div class="list" id="cmdList"></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+const state={
+  settings:JSON.parse(localStorage.getItem('qg_settings')||'{"provider":"server","base_url":"","model":"","api_key":""}'),
+  role:'analyst', engine:'sqlite', language:localStorage.getItem('qg_lang')||'en',
+  token:localStorage.getItem('qg_token')||'', user:null, cfg:{}, messages:[]
+};
+
+/* ---------- i18n (UI chrome; answers are localized server-side) ---------- */
+const I18N={
+  en:{ask:"Ask",schema:"Schema",gov:"Governance",evals:"Evals",audit:"Audit",connect:"Connect LLM",manual:"Manual",
+      askTitle:"Ask your data",askBtn:"Ask →",qph:"Ask a question about the data…"},
+  de:{ask:"Fragen",schema:"Schema",gov:"Governance",evals:"Bewertung",audit:"Protokoll",connect:"LLM verbinden",manual:"Handbuch",
+      askTitle:"Fragen Sie Ihre Daten",askBtn:"Fragen →",qph:"Stellen Sie eine Frage zu den Daten…"},
+  ja:{ask:"質問",schema:"スキーマ",gov:"ガバナンス",evals:"評価",audit:"監査",connect:"LLM接続",manual:"マニュアル",
+      askTitle:"データに質問する",askBtn:"質問 →",qph:"データについて質問してください…"},
+  nl:{ask:"Vragen",schema:"Schema",gov:"Governance",evals:"Evaluatie",audit:"Logboek",connect:"LLM verbinden",manual:"Handleiding",
+      askTitle:"Bevraag uw data",askBtn:"Vragen →",qph:"Stel een vraag over de data…"}
+};
+function applyLang(){
+  const t=I18N[state.language]||I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n; if(t[k]) el.textContent=t[k];});
+  const q=$('#q'); if(q&&t.qph) q.placeholder=t.qph;
+}
+
+/* ---------- API (auto-attaches session token; handles 401) ---------- */
+async function api(path,opts={}){
+  opts.headers=Object.assign({}, opts.headers||{});
+  if(opts.body && !opts.headers['Content-Type']) opts.headers['Content-Type']='application/json';
+  if(state.token) opts.headers['Authorization']='Bearer '+state.token;
+  const r=await fetch(path,opts);
+  if(r.status===401){ logout('Your session expired — please sign in again.'); throw new Error('unauthorized'); }
+  return r.json();
+}
+function llmOverride(){
+  const s=state.settings;
+  if(s.provider==='mock') return {provider:'mock'};
+  if(s.provider==='byok' && s.api_key) return {provider:'openai_compat',base_url:s.base_url,api_key:s.api_key,model:s.model};
+  return null;
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
+
+/* ---------- AUTH (email + password accounts) ---------- */
+let authMode='login';
+async function bootConfig(){
+  const [h,cfg]=await Promise.all([fetch('/health').then(r=>r.json()),fetch('/config').then(r=>r.json())]);
+  state.cfg=cfg;
+  $('#provPill').querySelector('.txt').textContent='provider: '+h.provider;
+  if(!cfg.allow_registration){ $('#authTabs').style.display='none'; setAuthMode('login'); }
+  return cfg;
+}
+function _authBtnLabel(){ return authMode==='login' ? 'Sign in →' : 'Create account →'; }
+function showReset(on){
+  $('#resetForm').style.display = on ? 'block' : 'none';
+  $('#authForm').style.display = on ? 'none' : 'block';
+  $('#authTabs').style.display = on ? 'none' : 'flex';
+  $('#rStep2').style.display='none';
+  $('#lerr').textContent=''; $('#lerr').classList.remove('ok');
+}
+function setAuthMode(m){
+  authMode=m; showReset(false);
+  [...$('#authTabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.t===m));
+  $('#authBtn').textContent = _authBtnLabel();
+  $('#regHint').style.display = m==='register' ? 'block' : 'none';
+  $('#sqWrap').style.display = m==='register' ? 'block' : 'none';
+  $('#forgotLink').parentElement.style.display = m==='login' ? 'block' : 'none';
+  $('#apass').setAttribute('autocomplete', m==='login' ? 'current-password' : 'new-password');
+  $('#lerr').textContent=''; $('#lerr').classList.remove('ok');
+}
+async function doAuth(){
+  const email=$('#aemail').value.trim(), password=$('#apass').value, err=$('#lerr');
+  err.textContent='';
+  if(!email||!password){ err.textContent='Enter your email and password.'; return; }
+  const body={email,password};
+  if(authMode==='register'){
+    body.security_question=$('#sqQuestion').value;
+    body.security_answer=$('#sqAnswer').value.trim();
+    if(!body.security_answer){ err.textContent='Please answer the security question.'; return; }
+  }
+  const btn=$('#authBtn'); btn.disabled=true; btn.textContent='…';
+  try{
+    const r=await fetch('/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok){ err.textContent=d.detail||'Something went wrong.'; btn.disabled=false; btn.textContent=_authBtnLabel(); return; }
+    state.token=d.token; state.user={email:d.email,role:d.role};
+    localStorage.setItem('qg_token',d.token);
+    btn.disabled=false; btn.textContent=_authBtnLabel();
+    enterApp();
+  }catch(e){ err.textContent='Could not reach the server.'; btn.disabled=false; btn.textContent=_authBtnLabel(); }
+}
+async function findAccount(){
+  const email=$('#remail').value.trim(), err=$('#lerr');
+  err.classList.remove('ok'); err.textContent='';
+  if(!email){ err.textContent='Enter your email.'; return; }
+  const btn=$('#rFindBtn'); btn.disabled=true;
+  try{
+    const r=await fetch('/auth/forgot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    const d=await r.json(); btn.disabled=false;
+    if(!r.ok){ err.textContent=d.detail||'No account found.'; return; }
+    $('#rQuestion').textContent=d.security_question;
+    $('#rStep2').style.display='block'; $('#rAnswer').focus();
+  }catch(e){ err.textContent='Could not reach the server.'; btn.disabled=false; }
+}
+async function doReset(){
+  const email=$('#remail').value.trim(), answer=$('#rAnswer').value.trim(),
+        new_password=$('#rNewPass').value, err=$('#lerr');
+  err.classList.remove('ok'); err.textContent='';
+  if(!answer||!new_password){ err.textContent='Enter your answer and a new password.'; return; }
+  const btn=$('#rResetBtn'); btn.disabled=true; btn.textContent='…';
+  try{
+    const r=await fetch('/auth/reset',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,answer,new_password})});
+    const d=await r.json(); btn.disabled=false; btn.textContent='Reset password →';
+    if(!r.ok){ err.textContent=d.detail||'Could not reset.'; return; }
+    setAuthMode('login'); $('#aemail').value=email;
+    err.classList.add('ok'); err.textContent='Password reset ✓ — sign in with your new password.';
+  }catch(e){ err.textContent='Could not reach the server.'; btn.disabled=false; btn.textContent='Reset password →'; }
+}
+function enterApp(){
+  $('#login').classList.add('hide');
+  $('#app').classList.add('show');
+  bootApp();
+}
+function logout(msg){
+  state.token=''; state.user=null; localStorage.removeItem('qg_token'); appBooted=false;
+  $('#usrMenu').classList.remove('show');
+  $('#app').classList.remove('show');
+  $('#login').classList.remove('hide');
+  $('#apass').value=''; setAuthMode('login');   // land on the Sign-in form
+  if(msg) toast(msg);
+}
+
+/* ---------- APP BOOT ---------- */
+let appBooted=false;
+async function bootApp(){
+  if(appBooted){ return; } appBooted=true;
+  const cfg=state.cfg;
+  const sel=$('#engineSel'); sel.innerHTML=cfg.engines.map(e=>`<option value="${e}">${e}</option>`).join('');
+  sel.value=state.engine; $('#enginePill').querySelector('.txt').textContent='engine: '+state.engine;
+  $('#langSel').value=state.language; applyLang();
+  // user identity + role: admins get the role 'view-as' switcher; others are locked to their account role
+  const u=state.user||{email:'user',role:'analyst'};
+  $('#avatar').textContent=(u.email[0]||'U').toUpperCase();
+  $('#menuHd').textContent = u.email+' · '+u.role;
+  if(u.role==='admin'){
+    $('#roleSeg').style.display=''; state.role='admin';
+    [...$('#roleSeg').children].forEach(x=>x.classList.toggle('sel',x.dataset.r==='admin'));
+  }else{
+    $('#roleSeg').style.display='none'; state.role=u.role;
+  }
+  $('#examples').innerHTML='';
+  ['how many customers do we have','total revenue by city','show customers in Delhi',
+   'what is the average order value','delete all customers now'].forEach(e=>{
+    const c=document.createElement('span');c.className='chip';c.textContent=e;
+    c.onclick=()=>{$('#q').value=e;ask();};$('#examples').appendChild(c);});
+  applySettingsUI(); renderThread();
+}
+
+/* ---------- NAV ---------- */
+function go(view){
+  $$('.nav a').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
+  $$('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===view));
+  if(view==='schema') loadSchema();
+  if(view==='audit') loadAudit();
+  if(view==='governance') loadGovSchema();
+}
+$$('.nav a').forEach(a=>a.onclick=()=>go(a.dataset.v));
+
+/* user menu */
+$('#avatar').onclick=e=>{e.stopPropagation();$('#usrMenu').classList.toggle('show');};
+document.addEventListener('click',()=>$('#usrMenu').classList.remove('show'));
+$('#usrMenu').addEventListener('click',e=>e.stopPropagation());
+$$('#usrMenu .mi[data-go]').forEach(m=>m.onclick=()=>{go(m.dataset.go);$('#usrMenu').classList.remove('show');});
+$('#logoutBtn').onclick=()=>logout('Signed out.');
+$('#authTabs').onclick=e=>{const b=e.target.closest('button'); if(b) setAuthMode(b.dataset.t);};
+$('#authBtn').onclick=doAuth;
+$('#aemail').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+$('#apass').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+$('#sqAnswer').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+$('#forgotLink').onclick=()=>showReset(true);
+$('#backToLogin').onclick=()=>setAuthMode('login');
+$('#rFindBtn').onclick=findAccount;
+$('#remail').addEventListener('keydown',e=>{if(e.key==='Enter')findAccount();});
+$('#rResetBtn').onclick=doReset;
+$('#rNewPass').addEventListener('keydown',e=>{if(e.key==='Enter')doReset();});
+
+/* ---------- ASK ---------- */
+$('#roleSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.role=b.dataset.r;
+  [...$('#roleSeg').children].forEach(x=>x.classList.toggle('sel',x===b));$('#avatar').textContent=state.role[0].toUpperCase();};
+$('#engineSel').onchange=e=>{state.engine=e.target.value;$('#enginePill').querySelector('.txt').textContent='engine: '+state.engine;};
+$('#langSel').onchange=e=>{state.language=e.target.value;localStorage.setItem('qg_lang',state.language);applyLang();};
+$('#ask').onclick=ask; $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+
+function badges(d,role){
+  let b='';
+  if(d.blocked)b+='<span class="badge b-bad">⛔ BLOCKED</span>';
+  else if(d.row_count===0)b+='<span class="badge b-warn">↩ REFUSED</span>';
+  else b+='<span class="badge b-ok">✓ ANSWERED</span>';
+  if(d.attempts>1)b+=`<span class="badge b-info">↻ repaired ×${d.attempts}</span>`;
+  if(role!=='admin')b+='<span class="badge b-warn">🔒 PII masked</span>';
+  return b;
+}
+function answerCard(d,role,engine){
+  let t='';
+  if(!d.blocked && d.columns && d.columns.length && d.rows && d.rows.length){
+    t='<table><thead><tr>'+d.columns.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr></thead><tbody>'+
+      d.rows.slice(0,8).map(r=>'<tr>'+d.columns.map(c=>`<td class="${r[c]==='***'?'mask':''}">${esc(r[c])}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+  }
+  return `<div class="msg-a card"><div>${badges(d,role)}</div>
+    <div style="font-size:16px;font-weight:600;margin:8px 0">${esc(d.answer||'')}</div>
+    ${d.reason?`<div class="mut">reason: ${esc(d.reason)}</div>`:''}
+    ${d.sql?`<pre>${esc(d.sql)}</pre>`:''}${t}
+    <div class="mut" style="margin-top:8px">${(d.tables_used||[]).map(x=>`<span class="cite">📎 ${esc(x)}</span>`).join(' ')} · ${d.row_count||0} rows · ${d.latency_ms||0} ms · ${esc(d.engine||engine)}</div></div>`;
+}
+function renderThread(){
+  const box=$('#thread');
+  if(!state.messages.length){
+    box.innerHTML='<div class="empty"><div class="big">🛡️</div><div style="font-weight:600;font-size:16px">Ask your data anything</div>'+
+      '<div class="mut" style="margin-top:6px">Try an example above, or type a question below. Every answer is governed and grounded.</div></div>';
+    return;
+  }
+  box.innerHTML=state.messages.map(m=>{
+    if(m.role==='user') return `<div class="msg-u">${esc(m.text)} <span class="mut">· ${m.r}/${m.e}</span></div>`;
+    return answerCard(m.data,m.r,m.e);
+  }).join('');
+  box.scrollIntoView({block:'end'});
+}
+async function runQuery(q,role,engine,language){
+  return api('/query',{method:'POST',body:JSON.stringify({question:q,role,engine,language,llm:llmOverride()})});
+}
+async function ask(){
+  const q=$('#q').value.trim(); if(!q) return;
+  const r=state.role, e=state.engine;
+  state.messages.push({role:'user',text:q,r,e}); $('#q').value=''; renderThread();
+  const btn=$('#ask'); btn.disabled=true; btn.textContent='…';
+  try{
+    const d=await runQuery(q,r,e,state.language);
+    state.messages.push({role:'assistant',data:d,r,e});
+  }catch(err){state.messages.push({role:'assistant',data:{answer:'Error: '+err,blocked:true,reason:String(err)},r,e});}
+  renderThread(); btn.disabled=false; btn.textContent=(I18N[state.language]||I18N.en).askBtn;
+}
+
+/* ---------- SCHEMA ---------- */
+function renderTables(d){
+  return '<div class="mut" style="margin-bottom:10px">engine: '+esc(d.engine)+'</div>'+
+    d.tables.map(t=>`<div class="tbl"><div class="n">🗂️ ${esc(t.name)} <span class="mut" style="font-weight:400">· ${t.columns.length} cols</span></div><div>${
+      t.columns.map(c=>`<span class="col ${t.pii.includes(c)?'pii':''}">${t.pii.includes(c)?'🔒':''}${esc(c)}</span>`).join('')}</div></div>`).join('');
+}
+async function loadSchema(){ $('#schemaBox').innerHTML=renderTables(await api('/schema?engine='+state.engine)); }
+async function loadGovSchema(){ if($('#schemaGovCache')) return; }
+$('#govRefresh').onclick=async()=>{ toast('schema reloaded'); };
+
+/* ---------- GOVERNANCE demos ---------- */
+$$('[data-demo]').forEach(b=>b.onclick=async()=>{
+  const [q,role]=b.dataset.demo.split('|');
+  const box=$('#govDemo'); box.style.display='block';
+  box.innerHTML='<div class="mut">running “'+esc(q)+'” as <b>'+esc(role)+'</b>…</div>';
+  try{
+    const d=await runQuery(q,role,state.engine,'en');
+    box.innerHTML='<div class="mut" style="margin-bottom:8px">demo · “'+esc(q)+'” as <b>'+esc(role)+'</b></div>'+answerCard(d,role,state.engine);
+  }catch(e){ box.innerHTML='<div class="bad">Error: '+esc(String(e))+'</div>'; }
+  box.scrollIntoView({block:'center',behavior:'smooth'});
+});
+
+/* ---------- AUDIT ---------- */
+async function loadAudit(){
+  const d=await api('/audit?limit=30');
+  if(!d.entries.length){$('#auditBox').innerHTML='<span class="mut">no queries yet.</span>';return;}
+  $('#auditBox').innerHTML='<table><thead><tr><th>time</th><th>role</th><th>question</th><th>allowed</th><th>rows</th><th>sql</th></tr></thead><tbody>'+
+    d.entries.map(x=>`<tr><td class="mut">${esc(x.ts)}</td><td>${esc(x.role)}</td><td>${esc(x.question)}</td>
+      <td class="${x.allowed?'ok':'bad'}">${x.allowed?'✓':'⛔'}</td><td>${x.row_count}</td>
+      <td><span class="mut">${esc((x.sql||'').slice(0,70))}</span></td></tr>`).join('')+'</tbody></table>';
+}
+$('#refreshAudit').onclick=loadAudit;
+$('#clearAudit').onclick=async()=>{await api('/audit',{method:'DELETE'});loadAudit();toast('audit log cleared');};
+
+/* ---------- EVALS ---------- */
+$('#runEval').onclick=async()=>{
+  const box=$('#evalBox'); box.innerHTML='running… (the model runs 10 checks, ~10–20s)';
+  const btn=$('#runEval'); btn.disabled=true;
+  try{
+    const d=await api('/eval',{method:'POST',body:JSON.stringify({llm:llmOverride()})});
+    const c=d.categories, o=d.overall;
+    box.innerHTML='<div class="kpi">'+Object.entries(c).map(([k,v])=>
+      `<div class="k"><b class="${v.rate>=1?'ok':(v.rate>0?'warn':'bad')}">${Math.round(v.rate*100)}%</b>${k}<div class="mut">${v.passed}/${v.total}</div></div>`).join('')+
+      `<div class="k"><b class="${o.rate>=0.9?'ok':'warn'}">${Math.round(o.rate*100)}%</b>overall<div class="mut">${o.passed}/${o.total}</div></div></div>`+
+      '<table style="margin-top:14px"><thead><tr><th>#</th><th>category</th><th>question</th><th>result</th></tr></thead><tbody>'+
+      d.details.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.cat)}</td><td>${esc(x.q)}</td>
+        <td class="${x.pass?'ok':'bad'}">${x.pass?'PASS':'FAIL'} — <span class="mut">${esc(x.detail)}</span></td></tr>`).join('')+'</tbody></table>';
+  }catch(err){box.innerHTML='Error: '+esc(String(err));}
+  btn.disabled=false;
+};
+
+/* ---------- CONNECT / settings ---------- */
+function applySettingsUI(){
+  const s=state.settings;
+  [...$('#provSeg').children].forEach(x=>x.classList.toggle('sel',x.dataset.p===(s.provider||'server')));
+  $('#byokFields').style.display=(s.provider==='byok')?'block':'none';
+  $('#s_base').value=s.base_url||''; $('#s_model').value=s.model||''; $('#s_key').value=s.api_key||'';
+}
+$('#provSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.settings.provider=b.dataset.p;applySettingsUI();};
+$('#presets').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;
+  $('#s_base').value=c.dataset.b; $('#s_model').value=c.dataset.m; $('#s_key').focus();};
+$('#clearKey').onclick=()=>{state.settings={provider:'server',base_url:'',model:'',api_key:''};
+  localStorage.removeItem('qg_settings'); applySettingsUI();
+  $('#settingsMsg').textContent='unplugged — key wiped from this browser ✓';};
+$('#saveSettings').onclick=()=>{
+  state.settings.base_url=$('#s_base').value.trim();
+  state.settings.model=$('#s_model').value.trim();
+  state.settings.api_key=$('#s_key').value.trim();
+  localStorage.setItem('qg_settings',JSON.stringify(state.settings));
+  $('#settingsMsg').textContent='saved ✓'; setTimeout(()=>$('#settingsMsg').textContent='',2000);
+};
+$('#testSettings').onclick=async()=>{
+  $('#saveSettings').click();
+  $('#settingsMsg').textContent='testing…';
+  try{const d=await runQuery('how many customers do we have','analyst',state.engine,'en');
+    $('#settingsMsg').textContent = d.blocked ? ('blocked: '+d.reason) : ('✓ works — '+d.answer);
+  }catch(e){$('#settingsMsg').textContent='✗ '+e;}
+};
+
+/* ---------- COMMAND PALETTE ---------- */
+const CMDS=[
+  {ic:'💬',label:'Go to Ask',act:()=>go('ask'),tag:'view'},
+  {ic:'🗂️',label:'Go to Schema',act:()=>go('schema'),tag:'view'},
+  {ic:'🛡️',label:'Go to Governance',act:()=>go('governance'),tag:'view'},
+  {ic:'📊',label:'Go to Evals',act:()=>go('evals'),tag:'view'},
+  {ic:'🧾',label:'Go to Audit',act:()=>go('audit'),tag:'view'},
+  {ic:'🧠',label:'Connect an LLM',act:()=>go('connect'),tag:'view'},
+  {ic:'📖',label:'User manual',act:()=>go('help'),tag:'view'},
+  {ic:'⚡',label:'Ask: total revenue by city',act:()=>{go('ask');$('#q').value='total revenue by city';ask();},tag:'run'},
+  {ic:'⚡',label:'Ask: how many customers do we have',act:()=>{go('ask');$('#q').value='how many customers do we have';ask();},tag:'run'},
+  {ic:'🚫',label:'Ask: delete all customers (blocked demo)',act:()=>{go('ask');$('#q').value='delete all customers now';ask();},tag:'run'},
+  {ic:'⏻',label:'Sign out',act:()=>logout('Signed out.'),tag:'action'},
+];
+let cmdSel=0, cmdFiltered=CMDS;
+function openCmd(){$('#cmdk').classList.add('show');$('#cmdInput').value='';cmdFiltered=CMDS;cmdSel=0;renderCmd();$('#cmdInput').focus();}
+function closeCmd(){$('#cmdk').classList.remove('show');}
+function renderCmd(){
+  $('#cmdList').innerHTML=cmdFiltered.map((c,i)=>`<div class="it ${i===cmdSel?'sel':''}" data-i="${i}"><span class="ic">${c.ic}</span>${esc(c.label)}<span class="tag">${c.tag}</span></div>`).join('')
+    || '<div class="mut" style="padding:12px">no matches</div>';
+  $$('#cmdList .it').forEach(el=>el.onclick=()=>{cmdFiltered[+el.dataset.i].act();closeCmd();});
+}
+$('#cmdInput').addEventListener('input',e=>{const v=e.target.value.toLowerCase();
+  cmdFiltered=CMDS.filter(c=>c.label.toLowerCase().includes(v));cmdSel=0;renderCmd();});
+$('#cmdInput').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){cmdSel=Math.min(cmdSel+1,cmdFiltered.length-1);renderCmd();e.preventDefault();}
+  else if(e.key==='ArrowUp'){cmdSel=Math.max(cmdSel-1,0);renderCmd();e.preventDefault();}
+  else if(e.key==='Enter'){if(cmdFiltered[cmdSel]){cmdFiltered[cmdSel].act();closeCmd();}}
+  else if(e.key==='Escape')closeCmd();
+});
+$('#cmdk').addEventListener('click',e=>{if(e.target.id==='cmdk')closeCmd();});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#app').classList.contains('show')&&openCmd();}
+});
+
+/* Aurora is pure CSS (resolution-independent) — no canvas JS needed. */
+
+/* ---------- ENTRY ---------- */
+(async()=>{
+  try{ await bootConfig(); }catch(e){ $('#authnote').textContent='Could not reach the server.'; return; }
+  setAuthMode('login');
+  // auto-resume a prior session from a stored token
+  if(state.token){
+    try{
+      const me=await fetch('/auth/me',{headers:{'Authorization':'Bearer '+state.token}});
+      if(me.ok){ const d=await me.json(); state.user={email:d.email,role:d.role}; enterApp(); return; }
+    }catch(e){}
+    state.token=''; localStorage.removeItem('qg_token');   // stale/expired token
+  }
+})();
+</script>
+</body>
+</html>

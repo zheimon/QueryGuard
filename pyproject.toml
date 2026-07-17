@@ -1,0 +1,17 @@
+[project]
+name = "queryguard"
+version = "1.0.0"
+description = "A governed AI data agent — ask a company database in plain English, safely."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Anish Kumar Thakur (CSE25-IIITM)" },
+]
+maintainers = [
+    { name = "Anish Kumar Thakur (CSE25-IIITM)" },
+]
+keywords = ["nl2sql", "text-to-sql", "governance", "llm", "agent", "data-security", "pii", "rls"]
+
+# [project.urls]
+# Homepage = "https://github.com/<your-username>/queryguard"   # set to your repo after you push

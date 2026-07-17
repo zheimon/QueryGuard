@@ -1,0 +1,22 @@
+# secrets — never commit
+.env
+*.env
+!.env.example
+
+# generated database / artifacts (rebuilt by data/seed_db.py at build time)
+data/company.db
+data/*.duckdb
+data/auth*.db
+eval/report.json
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# os / editor
+.DS_Store
+*.log
