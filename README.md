@@ -2,6 +2,12 @@
 
 # 🛡️ QueryGuard
 
+
+#### The Multi Language user enviroment { en	English	🌐 English
+de	German	🌐 Deutsch
+ja	Japanese	🌐 日本語
+nl	Dutch	🌐 Nederlands }
+
 ### The governed AI data agent — ask a company database in plain English, safely.
 
 *Natural language → grounded SQL → a safe, audited answer. No leaked PII. No hallucinated data. No destructive writes.*
